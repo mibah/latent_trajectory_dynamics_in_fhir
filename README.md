@@ -42,6 +42,10 @@ Paths in the scripts are relative to the repository root (`data/`, `src/...`); a
 
 The clinical data cannot be released for legal and data-protection reasons. Researchers may request access from the University Hospital Essen data governance office. `example_patient_graph.json` is a synthetic illustration of the input format only.
 
+## License
+
+Code: MIT (see `LICENSE`). The code is a curated subset of the full analysis pipeline covering the main components of the paper; the training configuration YAML is not included.
+
 ## Citation
 
 See `CITATION.cff` or cite the paper: Bahn M, Eryilmaz B, Chu B, Elfert K, Borys K, Friedrich CM, Nensa F. JMIR Preprints, doi:10.2196/108742.

@@ -1,0 +1,21 @@
+{
+  "attributes": {
+    "patient_reference": "example-patient-0001",
+    "class": null,
+    "mortality": null
+  },
+  "nodes": [
+    {"key": "Encounter:enc-0001", "attributes": {"label": "Encounter:enc-0001", "code": "AMB", "time": "2020-01-15T09:00:00"}},
+    {"key": "Condition:cond-0001", "attributes": {"label": "Condition:cond-0001", "code": "C43.9", "time": "2020-01-15T09:00:00"}},
+    {"key": "Procedure:proc-0001", "attributes": {"label": "Procedure:proc-0001", "code": "5-895.0", "time": "2020-01-15T09:00:00"}},
+    {"key": "Encounter:enc-0002", "attributes": {"label": "Encounter:enc-0002", "code": "IMP", "time": "2020-03-02T08:00:00"}},
+    {"key": "Condition:cond-0002", "attributes": {"label": "Condition:cond-0002", "code": "C43.9", "time": "2020-03-02T08:00:00"}},
+    {"key": "Procedure:proc-0002", "attributes": {"label": "Procedure:proc-0002", "code": "5-401.0", "time": "2020-03-02T08:00:00"}}
+  ],
+  "edges": [
+    {"source": "Condition:cond-0001", "target": "Encounter:enc-0001", "attributes": {"label": "encounter"}},
+    {"source": "Procedure:proc-0001", "target": "Encounter:enc-0001", "attributes": {"label": "encounter"}},
+    {"source": "Condition:cond-0002", "target": "Encounter:enc-0002", "attributes": {"label": "encounter"}},
+    {"source": "Procedure:proc-0002", "target": "Encounter:enc-0002", "attributes": {"label": "encounter"}}
+  ]
+}

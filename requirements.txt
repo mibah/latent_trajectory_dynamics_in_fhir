@@ -1,0 +1,13 @@
+numpy
+scipy
+pandas
+scikit-learn
+matplotlib
+networkx
+tqdm
+torch
+torch_geometric
+grakel
+wandb
+requests
+pyyaml

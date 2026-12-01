@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latent Trajectory Dynamics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE  research project page: precise, calm, a little cinematic
+   IDEA   the paper's own phase portrait: a viridis drift field at night, where every claim is tested against its nulls
+   PICTURE live flow field with one patient trajectory and its large update; animated control charts below
+   COLOUR night violet ground, viridis yellow = learned signal, teal = untrained encoder, lavender = shuffle
+   TYPE   Sora for headings and figures, Source Serif 4 for reading
+   LAYOUT title across the top, field full-bleed beneath, then one section per question; stacks under 600px */
+:root{color-scheme:dark;--bg:#0d0a1c;--bg2:#161130;--bg3:#1e1840;--ink:#efebf8;--mute:#aaa3c4;--rule:#2c2550;--y:#fde725;--g:#5ec962;--t:#2bb3a6;--l:#8f87b8;--v:#7c4dd6}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.62 "Source Serif 4",Georgia,serif;overflow-x:clip}
+h1,h2,h3,.sans,nav,button,.stat b,table{font-family:Sora,system-ui,sans-serif}
+h1{font-size:clamp(30px,4vw,50px);line-height:1.08;letter-spacing:-.02em;font-weight:700;margin:0 0 18px;text-wrap:balance;max-width:22ch}
+h2{font-size:clamp(26px,3vw,36px);line-height:1.1;letter-spacing:-.02em;font-weight:700;margin:0 0 14px;text-wrap:balance;max-width:26ch}
+h3{font-size:20px;line-height:1.25;font-weight:600;margin:0 0 8px}
+p{margin:0 0 14px;max-width:68ch}
+a{color:var(--y)}
+.band{padding-block:clamp(40px,6vw,96px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{font-size:clamp(18px,1.7vw,21px);color:var(--ink);max-width:60ch}
+.mute{color:var(--mute)}
+.small{font-size:14px;color:var(--mute)}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+nav .wrap{display:flex;gap:6px 20px;align-items:center;padding:10px max(5vw,16px);flex-wrap:wrap}
+nav b{font-size:15px;margin-right:auto}
+nav .links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav .links a{flex:none;color:var(--mute);text-decoration:none;font-size:14px;padding:8px 10px;border-radius:8px;white-space:nowrap}
+nav .links a:hover,nav .links a:focus-visible{color:var(--ink);background:var(--bg3)}
+.hero{padding-bottom:0}
+.authors{font-family:Sora,sans-serif;font-size:15px;color:var(--ink);margin:0 0 6px;max-width:80ch}
+.status{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 0}
+.pill{font:600 14px Sora,sans-serif;padding:10px 16px;border-radius:999px;border:1px solid var(--rule);color:var(--ink);text-decoration:none;background:var(--bg2);min-height:44px;display:inline-flex;align-items:center}
+.pill.primary{background:var(--y);color:#1a1030;border-color:var(--y)}
+.pill[aria-disabled=true]{color:var(--mute)}
+.field{position:relative;height:clamp(360px,58vh,600px);margin-top:clamp(24px,3vw,40px);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:radial-gradient(120% 90% at 60% 40%,#1a1240,var(--bg))}
+.field canvas,.field svg{position:absolute;inset:0;width:100%;height:100%}
+.field .cap{position:absolute;left:max(5vw,16px);bottom:14px;font:13px Sora,sans-serif;color:var(--mute);background:color-mix(in srgb,var(--bg) 80%,transparent);padding:6px 10px;border-radius:6px;max-width:calc(100% - 32px)}
+svg text{font-family:Sora,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:0;border-bottom:1px solid var(--rule)}
+.stat{padding:22px max(2vw,14px);border-right:1px solid var(--rule)}
+.stat:last-child{border-right:0}
+.stat b{display:block;font-size:clamp(26px,3vw,38px);font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat span{font:14px Sora,sans-serif;color:var(--mute)}
+.thesis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:start}
+.claim{display:grid;gap:14px}
+.herogrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:end}
+#abstract .thesis>div:first-child{position:sticky;top:90px}
+.claim div{padding:22px 24px;border-radius:14px;background:var(--bg2);border:1px solid var(--rule)}
+.claim b{font:700 clamp(22px,2.4vw,30px)/1.15 Sora,sans-serif;display:block;letter-spacing:-.015em}
+.claim .c1 b{color:var(--y)}
+.claim .c2 b{color:var(--t)}
+.abs p{font-size:16px}
+.abs strong{font-family:Sora,sans-serif;font-size:15px}
+/* suspects */
+.suspects{list-style:none;padding:0;margin:26px 0 0;border-top:1px solid var(--rule)}
+.suspects li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2fr) auto;gap:8px 28px;padding:20px 0;border-bottom:1px solid var(--rule);align-items:center}
+.suspects h3{margin:0}
+.suspects p{margin:0;font-size:16px;color:var(--mute)}
+.verdict{font:600 14px Sora,sans-serif;padding:8px 14px;border-radius:999px;white-space:nowrap;justify-self:end;transition:transform .5s cubic-bezier(.3,1.6,.5,1) var(--d,0s),opacity .4s var(--d,0s)}
+.v-out{background:#2a2348;color:var(--l);text-decoration:line-through}
+.v-ctl{background:#123b3a;color:var(--t)}
+.v-yes{background:var(--y);color:#1a1030}
+html.js .anim:not(.in) .verdict{transform:scale(.4);opacity:0}
+/* ladder */
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:28px}
+.rung{background:var(--bg2);border:1px solid var(--rule);border-radius:14px;padding:20px}
+.rung h3{font-size:17px;margin:0}
+.rung .unit{font:13px Sora,sans-serif;color:var(--mute);margin:2px 0 14px}
+.row{display:grid;grid-template-columns:7.2em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font:14px Sora,sans-serif;margin:8px 0}
+.row .lab{color:var(--mute)}
+.row .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{height:14px;background:var(--bg3);border-radius:4px;position:relative;overflow:hidden}
+.bar{position:absolute;left:0;top:0;bottom:0;width:var(--w);border-radius:4px;transform-origin:left;transition:transform 1.1s cubic-bezier(.2,.75,.2,1) var(--d,0s)}
+html.js .anim:not(.in) .bar{transform:scaleX(0)}
+.rung .tag{margin-top:14px;font:600 14px Sora,sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font:14px Sora,sans-serif;color:var(--mute);margin-top:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* demo */
+.demo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:26px;align-items:stretch}
+.demo .fig{position:relative;min-height:380px;background:var(--bg2);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.demo .fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.readout{display:flex;flex-direction:column;gap:14px}
+.big{font:600 clamp(30px,3.4vw,44px)/1 Sora,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kv{padding:16px 18px;border-radius:12px;background:var(--bg2);border:1px solid var(--rule)}
+.kv span{display:block;font:14px Sora,sans-serif;color:var(--mute);margin-bottom:6px}
+button{font:600 15px Sora,sans-serif;min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--y);background:transparent;color:var(--y);cursor:pointer}
+button:hover{background:var(--y);color:#1a1030}
+:focus-visible{outline:2px solid var(--y);outline-offset:3px}
+.dots{margin-top:30px;background:var(--bg2);border:1px solid var(--rule);border-radius:14px;padding:22px}
+.drow{display:grid;grid-template-columns:11em minmax(0,1fr);gap:14px;align-items:center;margin:14px 0;font:14px Sora,sans-serif}
+.dtrack{position:relative;height:34px;border-bottom:1px solid var(--rule)}
+.dot{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);left:var(--x);transition:left 1.2s cubic-bezier(.2,.75,.2,1) var(--d,0s)}
+.dot.s{background:transparent;border:3px solid currentColor}
+html.js .anim:not(.in) .dot{left:var(--x0,50%)}
+.axis{display:flex;justify-content:space-between;font:13px Sora,sans-serif;color:var(--mute);margin-left:calc(11em + 14px)}
+/* findings */
+.finding{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(20px,4vw,56px);align-items:start;padding-block:clamp(30px,4vw,56px);border-top:1px solid var(--rule)}
+.finding:first-of-type{border-top:0}
+.figimg{background:#fff;border-radius:12px;padding:10px;margin:0;cursor:zoom-in}
+.figimg img{display:block;width:100%;height:auto;border-radius:6px}
+figcaption{font:14px/1.5 Sora,sans-serif;color:var(--mute);margin-top:10px;max-width:70ch}
+.figcap{font:14px/1.5 Sora,sans-serif;color:var(--mute);margin:10px 0 0}
+.twofig{display:grid;gap:16px}
+.dumb{display:grid;grid-template-columns:10.5em minmax(0,1fr) 7.5em;gap:12px;align-items:center;font:14px Sora,sans-serif;margin:12px 0}
+.dumb .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dumb .dtrack{height:30px;border-bottom:0}
+.dumb .line{position:absolute;top:50%;height:3px;background:linear-gradient(90deg,var(--t),var(--y));transform:translateY(-50%);border-radius:2px;transition:all 1.2s cubic-bezier(.2,.75,.2,1)}
+.panel{background:var(--bg2);border:1px solid var(--rule);border-radius:14px;padding:22px}
+.codes .row{grid-template-columns:6.5em minmax(0,1fr) 7.5em}
+.codes .track{height:11px;margin:3px 0}
+.persist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.persist .fig{position:relative;height:260px;background:var(--bg2);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.persist svg{position:absolute;inset:0;width:100%;height:100%}
+.persist h3{font-size:16px;position:absolute;left:16px;top:12px;margin:0;z-index:1}
+.div{display:grid;grid-template-columns:13em minmax(0,1fr) 9.5em;gap:12px;align-items:center;font:14px Sora,sans-serif;margin:14px 0}
+.div .dtrack{height:26px;border-bottom:0;background:linear-gradient(var(--rule),var(--rule)) 50% 0/1px 100% no-repeat}
+.dbar{position:absolute;top:5px;bottom:5px;border-radius:3px;transition:transform 1.1s cubic-bezier(.2,.75,.2,1) var(--d,0s)}
+.ci{position:absolute;top:50%;height:2px;background:var(--ink);opacity:.8}
+html.js .anim:not(.in) .dbar{transform:scaleX(0)}
+.div .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:22px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:1px solid var(--ink);padding:10px 12px;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:12px;vertical-align:top}
+td.grp{color:var(--y);font-weight:600;padding-top:22px}
+.st-l{color:var(--y);font-weight:600}
+.st-p{color:var(--l);font-weight:600}
+.st-a{color:var(--mute);font-weight:600}
+.principles{list-style:none;counter-reset:p;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:24px}
+.principles li{counter-increment:p;background:var(--bg2);border:1px solid var(--rule);border-radius:14px;padding:22px 22px 18px}
+.principles li::before{content:counter(p);font:700 34px Sora,sans-serif;color:var(--y);display:block;line-height:1;margin-bottom:10px}
+.principles p{font-size:16px;margin:0}
+.pipe{display:grid;grid-template-columns:1.3fr repeat(3,minmax(0,1fr));gap:12px;margin-top:24px;align-items:stretch}
+.pipe>div{background:var(--bg2);border:1px solid var(--rule);border-radius:14px;padding:18px;position:relative}
+.pipe>div:not(:last-child)::after{content:"";position:absolute;right:-12px;top:50%;width:12px;height:2px;background:var(--y)}
+.pipe h3{font-size:16px}
+.pipe p{font-size:15px;color:var(--mute);margin:0}
+.pipe svg{width:100%;height:auto;display:block;margin-bottom:8px}
+.eq{font:16px/1.6 "Source Serif 4",serif;background:var(--bg2);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;margin:16px 0;overflow-x:auto}
+.eq i{font-style:italic}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,56px)}
+.lim{padding-left:1.1em}
+.lim li{margin:0 0 12px;max-width:68ch}
+pre{background:var(--bg2);border:1px solid var(--rule);border-radius:12px;padding:18px;overflow-x:auto;font:14px/1.55 ui-monospace,Menlo,monospace;margin:0}
+details{border-top:1px solid var(--rule);padding:16px 0}
+summary{font:600 16px Sora,sans-serif;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.refs{font-size:15px;padding-left:1.6em}
+.refs li{margin-bottom:8px;max-width:90ch;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--rule);background:#09071a}
+footer .cols p{font-size:15px}
+.lightbox{position:fixed;inset:0;background:rgba(5,3,14,.92);display:none;align-items:center;justify-content:center;z-index:20;padding:16px;cursor:zoom-out}
+.lightbox.on{display:flex}
+.lightbox img{max-width:min(1400px,100%);max-height:100%;background:#fff;border-radius:10px;padding:8px}
+@media(max-width:980px){.ladder{grid-template-columns:repeat(2,minmax(0,1fr))}.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.pipe>div::after{display:none}}
+@media(max-width:820px){#abstract .thesis>div:first-child{position:static}.herogrid,.thesis,.demo,.finding,.cols,.persist{grid-template-columns:minmax(0,1fr)}.principles{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){nav b{display:none}.suspects li{grid-template-columns:minmax(0,1fr)}.verdict{justify-self:start}.ladder,.pipe{grid-template-columns:minmax(0,1fr)}.drow{grid-template-columns:minmax(0,1fr);gap:4px}.axis{margin-left:0}.dumb,.div{grid-template-columns:minmax(0,1fr) auto}.dumb .dtrack,.div .dtrack{grid-column:1/-1;grid-row:2}.stat{border-right:0;border-bottom:1px solid var(--rule)}table{font-size:13px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack td.grp{display:block;text-align:left}.stack td.grp::before{content:none}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<nav aria-label="Sections"><div class="wrap"><b>Latent trajectory dynamics</b><div class="links">
+<a href="#abstract">Abstract</a><a href="#problem">The problem</a><a href="#controls">Controls</a><a href="#selection">Selection trap</a><a href="#findings">Findings</a><a href="#decomposition">Decomposition</a><a href="#methods">Methods</a><a href="#cite">Cite</a><a href="https://preprints.jmir.org/preprint/108742">Preprint</a><a href="https://github.com/mibah/latent_trajectory_dynamics_in_fhir">Code</a></div></div></nav>
+
+<header class="band hero">
+<div class="wrap herogrid"><div>
+<h1>Latent Trajectory Dynamics in Recurrent Graph Embeddings of FHIR-Based Oncology Records</h1>
+<p class="authors">Mikel Bahn, Bahadir Eryilmaz, Bohao Chu, Kilian Elfert, Katarzyna Borys, Christoph M. Friedrich, Felix Nensa</p>
+<p class="small">A controlled representation analysis. Accepted in <i>JMIR AI</i>, 2026 (in press). DOI <a href="https://doi.org/10.2196/108742">10.2196/108742</a></p>
+<div class="status"><a class="pill primary" href="https://preprints.jmir.org/preprint/108742">Read the preprint</a><a class="pill" href="#findings">Findings</a><a class="pill" href="#cite">Cite</a><a class="pill" href="https://github.com/mibah/latent_trajectory_dynamics_in_fhir">Code on GitHub</a></div>
+</div>
+<div class="claim">
+<div class="c1"><b>Content sets how far</b><p style="margin:8px 0 0">The size of a latent step tracks how much the documented code set changes (Spearman ρ = 0.278; untrained encoders ρ = 0.023).</p></div>
+<div class="c2"><b>History sets how long</b><p style="margin:8px 0 0">Ordered recurrent history makes large displacements persist (Cohen d = 1.01 vs 0.49 for within-patient shuffles).</p></div>
+</div>
+</div>
+<div class="field" id="field" aria-label="Animated schematic of a latent drift field with one patient trajectory">
+<canvas id="flow"></canvas><svg id="traj" aria-hidden="true"></svg>
+<div class="cap">Schematic of a latent phase portrait: particles follow a drift field, one patient moves through encounter states. The wells look like clinical regimes. Are they?</div>
+</div>
+<div class="stats anim" id="stats">
+<div class="stat"><b data-n="2990">2,990</b><span>melanoma patients</span></div>
+<div class="stat"><b data-n="51538">51,538</b><span>encounter states</span></div>
+<div class="stat"><b data-n="48548">48,548</b><span>consecutive transitions</span></div>
+<div class="stat"><b data-n="948">948</b><span>ICD-10-GM and OPS codes</span></div>
+<div class="stat"><b data-n="256">256</b><span>latent dimensions</span></div>
+</div>
+</header>
+
+<section class="band" id="abstract"><div class="wrap thesis">
+<div>
+<h2>The answer lies in how the state moves, not in where it sits</h2>
+<p class="lede">Static clusters in the latent space look like clinical regimes, but untrained encoders produce them too. What training actually adds shows up in the updates between encounters.</p>
+</div>
+<div class="abs">
+<p><strong>Background.</strong> Electronic health records contain longitudinal clinical histories, but movement in learned latent patient representations is difficult to interpret. A large latent step may reflect documented clinical change, documentation volume, patient identity, model architecture, or recurrent temporal structure. These alternatives must be separated before latent trajectories are interpreted clinically.</p>
+<p><strong>Objective.</strong> To determine what encounter-to-encounter movement represents in recurrent graph embeddings learned from FHIR-based patient graphs, separating semantic alignment with documented clinical content, recurrent temporal structure, and prior-sensitive static geometry.</p>
+<p><strong>Methods.</strong> Retrospective single-institution melanoma cohort from a German university hospital. Patient histories were FHIR-based longitudinal graphs with encounter nodes connected to ICD-10-GM diagnoses, OPS procedures, and encounter-type tokens. A graph neural variational autoencoder with graph attention and a recurrent encounter module produced 256-dimensional patient-state trajectories. For each of 48,548 transitions we measured update magnitude, code-set Jaccard distance, persistence, post-update direction, and Lyapunov-style divergence, and compared the trained encoder with 5 untrained encoders and with global and within-patient shuffles under identical update-size conditioning. Inference used patient-level bootstrap, held-out patients, and matched component controls.</p>
+<p><strong>Results.</strong> The point cloud showed low-dimensional, regime-like organization, but intrinsic dimensionality, silhouette, and dwell-like occupancy were prior-sensitive. Code-set Jaccard distance correlated with update magnitude (ρ = 0.278, 95% CI 0.262–0.295) and was the strongest independent predictor (β = 0.229, 95% CI 0.208–0.251), also after adjustment for interval and calendar year. Large updates had fewer codes than small ones but higher dissimilarity (0.632 vs 0.561). Encounter-class change was not enriched (OR 0.99, 95% CI 0.91–1.07). Persistence (d = 1.01) and Lyapunov-style divergence (λ = 0.100) exceeded untrained encoders and within-patient shuffles, also in held-out patients; reorientation was largely explained by conditioning. Removing recurrent history preserved calibration but reduced persistence, and a bag-of-codes model reproduced the calibration.</p>
+<p><strong>Conclusions.</strong> Recurrent FHIR graph embeddings are best interpreted through patient-state updates rather than static latent regimes. Clinical interpretation requires identically conditioned controls and validation against independently ascertained clinical events.</p>
+</div>
+</div></section>
+
+<section class="band" id="problem" style="background:var(--bg2)"><div class="wrap">
+<h2>One large step in latent space has many possible causes</h2>
+<p class="lede">When a patient's latent state jumps, it is tempting to read a clinical event into it. The study tests each competing explanation against a control built to expose it.</p>
+<ul class="suspects anim" id="suspects"></ul>
+</div></section>
+
+<section class="band" id="controls"><div class="wrap">
+<h2>Only update dynamics beat both null models</h2>
+<p class="lede">A property counts as learned only if the trained encoder exceeds an untrained encoder of the same architecture and a within-patient shuffle that keeps identity but destroys order.</p>
+<div class="ladder anim" id="ladder"></div>
+<div class="legend"><span><i style="background:var(--y)"></i>Trained encoder</span><span><i style="background:var(--t)"></i>Untrained encoders (mean of 5)</span><span><i style="background:var(--l)"></i>Within-patient shuffle</span></div>
+<p class="small" style="margin-top:12px">For point-cloud summaries such as silhouette, shuffling rows leaves the cloud unchanged, so the untrained encoder is the only informative null. Higher silhouette in untrained encoders means cluster separation is not something training adds.</p>
+</div></section>
+
+<section class="band" id="selection" style="background:var(--bg2)"><div class="wrap">
+<h2>Picking large steps creates reversals even in pure noise</h2>
+<p class="lede">A step selected for being large is partly noise, and noise tends to reverse. So every reference must be conditioned on update size by the identical rule, or a model gets credit for an artifact.</p>
+<div class="demo">
+<div class="fig"><canvas id="noise" aria-label="Random walk of independent points with large steps highlighted"></canvas></div>
+<div class="readout">
+<div class="kv"><span>Cosine of the next step, after a large step (top decile)</span><div class="big" id="cosL" style="color:var(--y)">−0.6</div></div>
+<div class="kv"><span>Cosine of the next step, after a small step (below median)</span><div class="big" id="cosS" style="color:var(--t)">−0.4</div></div>
+<p class="small" style="margin:0">These points are independent random draws: no model, no memory. Computed live over 20,000 states.</p>
+<div><button id="reroll" type="button">Draw new random sequence</button></div>
+</div>
+</div>
+<div class="dots anim" id="cosdots">
+<h3>Post-update direction in the paper</h3>
+<p class="small">Filled dot: after large updates. Ring: after small updates. All three arms use the same large/small rule.</p>
+</div>
+<p style="margin-top:20px">The trained state reorients less than shuffled sequences after both large and small steps. Its large-versus-small contrast stays within the spread of untrained encoders, so reorientation is treated as a consequence of conditioning, not as learned structure. Persistence, measured on the same footing, is not.</p>
+</div></section>
+
+<section class="band" id="findings"><div class="wrap">
+<h2>Five findings, each tested against its controls</h2>
+
+<article class="finding">
+<div>
+<h3>1. The landscape looks organized, but the organization is a prior</h3>
+<p>The cloud of encounter states is strongly compressed: two components explain 38.9% of the variance, ten explain 66.8%, and the participation ratio is about 9.9. A density landscape shows 9 local minima and directed flow with mean speed 1.47.</p>
+<p>None of this identifies learned clinical regimes. Intrinsic dimensionality (8.0 vs 11.0) and silhouette (0.367 vs 0.449) are matched or exceeded by untrained encoders. Dwell-like occupancy beats the within-patient shuffle, so states are temporally autocorrelated, but stays within the untrained reference (2.170 vs 2.334 at k = 5). The count of density minima ranged from 2 to 23 depending on smoothing.</p>
+</div>
+<figure class="figimg" style="margin:0"><img src="fig1.webp" alt="Latent clinical state landscape with drift field and an example patient trajectory" width="1437" height="1117"><figcaption style="color:#555">Phase-space view: PCA, free-energy density and drift field, with an example trajectory. Region labels are descriptive.</figcaption></figure>
+</article>
+
+<article class="finding">
+<div>
+<h3>2. Step size tracks how much the code set changes</h3>
+<p>For each transition the study compares the latent step <i>s<sub>t</sub></i> with the Jaccard distance between the code sets of the two encounters. Code-set change is the strongest independent predictor of step size (β = 0.229, 95% CI 0.208–0.251), while retained codes correlate negatively (ρ = −0.289).</p>
+<p>In five untrained encoders the association is absent (ρ = 0.023, SD 0.051), so it is learned. It holds with patient-balanced weighting (ρ = 0.347), in held-out patients (ρ = 0.212), and after adjusting for the time between visits (β = −0.001) and calendar year or coding era (β = 0.228–0.229).</p>
+</div>
+<div class="twofig">
+<figure class="figimg" style="margin:0"><img src="fig2.webp" alt="Scatter of latent transition size against code Jaccard distance with decile means" width="880" height="626"><figcaption style="color:#555">Larger latent steps go with larger code-set change.</figcaption></figure>
+<figure class="figimg" style="margin:0"><img src="fig3.webp" alt="Code change measures across latent step deciles" width="1200" height="720"><figcaption style="color:#555">Code-change measures rise across latent-step deciles.</figcaption></figure>
+</div>
+</article>
+
+<article class="finding">
+<div>
+<h3>3. Large updates mark what changed, not how much was written</h3>
+<p>If documentation volume drove the latent step, large updates would carry more codes. They carry fewer: fewer target codes, procedures and diagnoses, and a smaller documentation delta, yet higher code-set dissimilarity.</p>
+<p>Generic encounter-class change is not the explanation either: its rate is the same for large and small updates (odds ratio 0.99). Specific care-context transitions do have coherent directions, for example ambulatory to pre-admission (n = 1,502, norm 1.036, P = .001), which held in held-out patients.</p>
+<p>Newly documented codes after large updates map onto the melanoma pathway: sentinel lymph node detection, lymphatic surgery, skin excision and reconstruction, and screening. This mapping is descriptive, not a validated label.</p>
+</div>
+<div>
+<div class="panel anim" id="dumbs"><h3>Large vs small updates</h3><div class="legend" style="margin:4px 0 6px"><span><i style="background:var(--y);border-radius:50%"></i>Large (top decile)</span><span><i style="border:3px solid var(--t);border-radius:50%"></i>Small (below median)</span></div></div>
+<div class="panel anim codes" id="codes" style="margin-top:16px"><h3>Newly documented codes, share of transitions</h3><div class="legend" style="margin:4px 0 6px"><span><i style="background:var(--y)"></i>After large updates</span><span><i style="background:var(--t)"></i>After other transitions</span></div></div>
+</div>
+</article>
+
+<article class="finding">
+<div>
+<h3>4. Large displacements persist, and that is learned</h3>
+<p>Persistence compares how far the state stays from its pre-update position eight encounters later, after large versus small updates. Under identical conditioning the trained recurrent state reaches Cohen's d = 1.006 (95% CI 0.960–1.049), against 0.350 for untrained encoders and 0.493 for within-patient shuffles. It held in held-out patients (d = 1.055).</p>
+<p>Distance and direction are separate questions. The next step after a large update turns back somewhat, yet the state stays displaced. Lyapunov-style divergence corroborates this: λ = 0.100, above untrained encoders (0.071) and shuffles (0.000), consistent with weak expansion rather than chaos.</p>
+</div>
+<div>
+<div class="persist">
+<div class="fig"><h3 style="color:var(--y)">Trained, ordered history</h3><svg id="pA" aria-label="Schematic: state jumps and stays displaced"></svg></div>
+<div class="fig"><h3 style="color:var(--l)">Shuffled order</h3><svg id="pB" aria-label="Schematic: state jumps and falls back"></svg></div>
+</div>
+<p class="figcap">Schematic. The dashed line is the distance from the state before the large update.</p>
+</div>
+</article>
+
+<article class="finding">
+<div>
+<h3>5. Content calibrates the step; recurrence shapes what follows</h3>
+<p>Matched controls trained on the same fixed post-GAT encounter representations isolate each component. Resetting the hidden state at every encounter barely changes calibration to code-set change, but weakens persistence and the large-versus-small direction contrast.</p>
+<p>An unordered bag-of-codes GRU calibrates even more strongly than the graph model. The basic link between code-set change and latent movement is content-driven, not graph-specific. Evaluated on 598 held-out patients, 9,374 transitions, paired patient bootstrap.</p>
+</div>
+<div class="panel anim" id="comp"><h3>Paired differences with 95% CI</h3><p class="small" style="margin:0 0 6px">Zero line in the middle; scale ±0.4.</p></div>
+</article>
+</div></section>
+
+<section class="band" id="decomposition" style="background:var(--bg2)"><div class="wrap">
+<h2>What can be interpreted, and against which control</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Measure</th><th>Trained encoder</th><th>Untrained encoders</th><th>Within-patient shuffles</th><th>Matched component controls</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td colspan="6" class="grp">Static geometry</td></tr>
+<tr><td>Intrinsic dimensionality</td><td>8.0</td><td>11.0</td><td></td><td></td><td class="st-p">prior-sensitive</td></tr>
+<tr><td>Silhouette</td><td>0.367</td><td>0.449 ± 0.012</td><td></td><td></td><td class="st-p">prior-sensitive</td></tr>
+<tr><td>Dwell occupancy</td><td></td><td>not exceeded</td><td>exceeded (z &gt; 2 across most k)</td><td></td><td class="st-p">prior-sensitive</td></tr>
+<tr><td colspan="6" class="grp">Semantic update calibration</td></tr>
+<tr><td>Code-set calibration</td><td>ρ = 0.278; β = 0.229</td><td>ρ = 0.023 ± 0.051; β on content readout 0.283 ± 0.005</td><td></td><td>history reset Δρ = −0.012 [−0.023, −0.001]; bag-of-codes reproduces it</td><td class="st-l">learned on z<sub>t</sub>; content-driven</td></tr>
+<tr><td>Class-change enrichment</td><td>0.306 vs 0.309, OR 0.99 (0.91–1.07)</td><td></td><td></td><td></td><td class="st-a">absent</td></tr>
+<tr><td colspan="6" class="grp">Temporal trajectory structure</td></tr>
+<tr><td>Persistence gap</td><td>d = 1.006</td><td>0.350 ± 0.257</td><td>0.493 ± 0.017</td><td>ordered vs reset Δd = 0.266 [0.176, 0.399]</td><td class="st-l">learned; recurrence-sensitive</td></tr>
+<tr><td>Post-update direction</td><td>−0.367 vs −0.299 (contrast −0.068)</td><td>contrast −0.028 ± 0.023</td><td>contrast −0.154 ± 0.004</td><td>ordered vs reset Δcos = −0.305 [−0.345, −0.260]</td><td class="st-a">largely conditioning</td></tr>
+<tr><td>Lyapunov-style divergence</td><td>λ = 0.100</td><td>0.071 ± 0.002</td><td>0.000 ± 0.002</td><td></td><td class="st-l">learned</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:14px">Temporal measures use the recurrent state z<sub>t</sub> with identical large/small conditioning in every reference (5 untrained encoders; 200 within-patient shuffles, 20 for Lyapunov). Static geometry and class change use the encounter-level content readout.</p>
+
+<h3 style="margin-top:44px">Robustness of static structure to analysis choices</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Axis</th><th>Settings</th><th>Result</th><th>Reading</th></tr></thead>
+<tbody>
+<tr><td>Cluster count</td><td>k = 3, 4, 5, 6, 8, 10</td><td>prior-sensitive in 6/6</td><td>stable</td></tr>
+<tr><td>PCA dimensionality</td><td>2, 5, 10, 20, 256</td><td>prior-sensitive in 4/5 (exception at 5 PCs)</td><td>mostly dimension-robust</td></tr>
+<tr><td>KDE smoothing</td><td>0.5–2.0× Scott bandwidth</td><td>2 to 23 minima</td><td>smoothing-dependent</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="recommendations"><div class="wrap">
+<h2>Four rules for reading latent patient trajectories</h2>
+<ol class="principles">
+<li><h3>Beat an untrained encoder</h3><p>Do not read static clusters, low intrinsic dimensionality or dwell-like occupancy as clinical regimes unless they exceed an untrained encoder of the same architecture. Here, they did not.</p></li>
+<li><h3>Judge movement per transition</h3><p>Compare each latent step with the documented content change of the same transition, with documentation volume, time gap and encounter-class change as explicit rivals.</p></li>
+<li><h3>Condition every reference identically</h3><p>Any measure that selects on update size, like persistence or reorientation, must be compared with references selected by the same rule. This separated learned persistence from conditioning-driven reorientation.</p></li>
+<li><h3>Respect patient nesting</h3><p>Transitions sit within patients; the longest 10% of trajectories contribute 34% of transitions. Use patient-level bootstrap and within-patient permutation.</p></li>
+</ol>
+<p style="margin-top:24px">Movement that is learned, temporal and aligned with documented content is meaningful at the representation level. Clinical meaning needs one more step: validation against outcomes or adjudicated clinical events. The same controls can audit models before latent trajectories are used for patient similarity search, monitoring or synthetic patient histories.</p>
+</div></section>
+
+<section class="band" id="methods" style="background:var(--bg2)"><div class="wrap">
+<h2>From FHIR records to patient-state trajectories</h2>
+<div class="pipe">
+<div><svg viewBox="0 0 260 110" aria-label="Patient graph: encounters linked to diagnosis and procedure codes" id="pg"></svg><h3>FHIR patient graph</h3><p>Encounter nodes linked to ICD-10-GM Condition and OPS Procedure resources by typed relations.</p></div>
+<div><h3>Graph attention</h3><p>Two GAT layers with 4 heads, 64-dimensional learned code embeddings, attention pooling per encounter.</p></div>
+<div><h3>GRU across encounters</h3><p>A recurrent module turns encounter embeddings into history-conditioned states.</p></div>
+<div><h3>Trajectory z<sub>1</sub> … z<sub>T</sub></h3><p>256-dimensional states; each step Δz<sub>t</sub> is one recurrent update.</p></div>
+</div>
+<div class="cols" style="margin-top:30px">
+<div>
+<div class="eq">Δ<i>z<sub>t</sub></i> = <i>z</i><sub><i>t</i>+1</sub> − <i>z<sub>t</sub></i>, &nbsp; <i>s<sub>t</sub></i> = ‖Δ<i>z<sub>t</sub></i>‖<sub>2</sub></div>
+<div class="eq"><i>d<sub>J</sub></i>(<i>t</i>) = 1 − |<i>C<sub>t</sub></i> ∩ <i>C</i><sub><i>t</i>+1</sub>| / |<i>C<sub>t</sub></i> ∪ <i>C</i><sub><i>t</i>+1</sub>|</div>
+<div class="eq"><i>D<sub>k</sub></i>(<i>t</i>) = ‖<i>z</i><sub><i>t</i>+<i>k</i></sub> − <i>z<sub>t</sub></i>‖<sub>2</sub>, &nbsp; persistence at <i>k</i> = 8</div>
+<p>Training: Adam (learning rate 10⁻²), batch 32, 50 epochs, cyclic KL weight β ∈ [0, 0.005], reconstruction weight 5, gradient clipping 0.5. Patients split 80/20 (2,399 training, 591 held out). The trajectories analyzed are deterministic encoder hidden states, not samples.</p>
+</div>
+<div>
+<p>Retrospective cohort from a FHIR-compliant oncology database of University Hospital Essen covering 1998–2026: 2,990 adults with primary melanoma (ICD-10-GM C43.1–C43.9), at least three encounters, mean age 66.3 years (SD 16.4), 52.5% male, 96.5% from North Rhine-Westphalia. Median 12 encounter states, 22 conditions and 15 procedures per patient.</p>
+<p>The graphs hold 252,845 nodes and 201,352 edges; a schema audit found no invalid edges and a missing-code rate of 0.019%. Ethics approval 2024Q354, informed consent waived, data fully anonymized.</p>
+<p class="small">Controls: untrained encoders (5 re-initializations), global and within-patient shuffles (200 permutations), patient-level bootstrap (1,000 resamples), patient-balanced sensitivity weights, held-out patients. Reporting follows STROBE-RECORD.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="limitations"><div class="wrap cols">
+<div>
+<h2>What this study does not show</h2>
+<p class="lede">The representation tracks coded documentation. Whether it tracks clinical state is the next question.</p>
+</div>
+<ul class="lim">
+<li>Single institution, single disease, German coding (ICD-10-GM, OPS); external validation is pivotal.</li>
+<li>No validation against independent outcomes such as recurrence or survival, or clinician-adjudicated events; no claims about progression, staging or treatment response.</li>
+<li>Labs, pathology, vital signs and medications were not in the export.</li>
+<li>The encoder sees encounter order, not intervals; intervals entered only as covariates.</li>
+<li>Decoder AUROC (0.943 held out) is matched by copy-previous and frequency baselines, so conclusions rest on encoder controls, not decoder quality.</li>
+<li>β and latent width were not varied; held-out patients were used for checkpoint selection.</li>
+<li>Component controls are matched auxiliary models, not end-to-end ablations; no end-to-end comparison with non-graph sequence models.</li>
+</ul>
+</div></section>
+
+<section class="band" id="cite" style="background:var(--bg2)"><div class="wrap cols">
+<div>
+<h2>Cite this work</h2>
+<p>Accepted in <i>JMIR AI</i> on 30 November 2026, in press.</p>
+<p class="small" style="font-size:15px">Bahn M, Eryilmaz B, Chu B, Elfert K, Borys K, Friedrich CM, Nensa F. Latent Trajectory Dynamics in Recurrent Graph Embeddings of FHIR-Based Oncology Records: A Controlled Representation Analysis. JMIR AI. 2026:108742 (forthcoming/in press). doi:<a href="https://doi.org/10.2196/108742">10.2196/108742</a></p>
+<p><a href="https://preprints.jmir.org/preprint/108742">Preprint at JMIR</a></p>
+<button id="copy" type="button">Copy BibTeX</button> <span id="copied" class="small" role="status"></span>
+</div>
+<pre id="bib">@article{bahn2026latent,
+  title   = {Latent Trajectory Dynamics in Recurrent Graph
+             Embeddings of FHIR-Based Oncology Records:
+             A Controlled Representation Analysis},
+  author  = {Bahn, Mikel and Eryilmaz, Bahadir and Chu, Bohao
+             and Elfert, Kilian and Borys, Katarzyna
+             and Friedrich, Christoph M. and Nensa, Felix},
+  journal = {JMIR AI},
+  note    = {Forthcoming/in press},
+  doi     = {10.2196/108742},
+  year    = {2026}
+}</pre>
+</div>
+<div class="wrap"><details style="margin-top:30px"><summary>References (21)</summary><ol class="refs" id="refs"></ol></details></div>
+</section>
+
+<footer class="band"><div class="wrap cols">
+<div>
+<h3>Data and code</h3>
+<p>The clinical data cannot be released for legal and data-protection reasons. Researchers may request access from the University Hospital Essen data governance office: Data-Governance@uk-essen.de. The code, with an end-to-end pipeline and a working example, is on GitHub: <a href="https://github.com/mibah/latent_trajectory_dynamics_in_fhir">mibah/latent_trajectory_dynamics_in_fhir</a>.</p>
+</div>
+<div>
+<h3>Funding</h3>
+<p>Funded by a PhD grant from the DFG Research Training Group 2535 “Knowledge- and Data-Based Personalisation of Medicine at the Point of Care” (WisPerMed). Conflicts of interest: none declared.</p>
+</div>
+</div></footer>
+
+<div class="lightbox" id="lb" role="dialog" aria-label="Enlarged figure"><img alt="" id="lbimg"></div>
+
+<script>
+{
+document.documentElement.classList.add('js');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const V=['#440154','#3b528b','#21918c','#5ec962','#fde725'];
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const VR=V.map(hex);
+const vir=t=>{t=Math.max(0,Math.min(1,t))*4;const i=Math.min(3,Math.floor(t)),f=t-i,a=VR[i],b=VR[i+1];return `rgb(${a.map((x,k)=>Math.round(x+(b[k]-x)*f)).join(',')})`};
+const fmt=n=>n.toLocaleString('en-US');
+
+/* ---------- hero flow field ---------- */
+const field=document.getElementById('field'),cv=document.getElementById('flow'),tsvg=document.getElementById('traj'),ctx=cv.getContext('2d');
+const wells=[{x:.16,y:.62,s:.13,a:1},{x:.40,y:.30,s:.11,a:.9},{x:.60,y:.68,s:.14,a:1.1},{x:.80,y:.32,s:.12,a:.9},{x:.92,y:.80,s:.09,a:.7}];
+const path=[[.38,.33],[.43,.26],[.36,.37],[.42,.30],[.46,.35],[.62,.64],[.58,.71],[.64,.69],[.60,.74],[.79,.36],[.83,.31]];
+let W=0,H=0,P=[],seed=7;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const vel=(x,y)=>{const m=Math.min(W,H)*1.5;let vx=0,vy=0;for(const w of wells){const dx=x-w.x*W,dy=y-w.y*H,s=w.s*m,e=w.a*Math.exp(-(dx*dx+dy*dy)/(2*s*s));vx+=-e*dx/(s*s)*150+e*(-dy)/s*.9;vy+=-e*dy/(s*s)*150+e*dx/s*.9}vx+=.45*Math.sin(y/H*Math.PI*2+1)+.25;vy+=.3*Math.cos(x/W*Math.PI*2);return[vx,vy]};
+const spawn=p=>{p.x=rnd()*W;p.y=rnd()*H;p.l=60+rnd()*200;return p};
+function sizeField(){const r=devicePixelRatio||1;W=field.clientWidth;H=field.clientHeight;cv.width=W*r;cv.height=H*r;ctx.setTransform(r,0,0,r,0,0);ctx.fillStyle='#0d0a1c';ctx.fillRect(0,0,W,H);const n=Math.min(1200,Math.max(380,Math.round(W*H/700)));P=Array.from({length:n},()=>spawn({}));drawTraj();if(reduce){for(let i=0;i<160;i++)step(.04)}}
+function step(fade){ctx.fillStyle=`rgba(13,10,28,${fade})`;ctx.fillRect(0,0,W,H);ctx.lineWidth=1.6;for(const p of P){let[vx,vy]=vel(p.x,p.y);const sp=Math.hypot(vx,vy),c=sp>2.4?2.4/sp:1;vx*=c;vy*=c;const nx=p.x+vx,ny=p.y+vy;ctx.strokeStyle=vir(.15+Math.min(1,sp/2.2)*.85);ctx.globalAlpha=.95;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(nx,ny);ctx.stroke();p.x=nx;p.y=ny;if(--p.l<0||nx<0||ny<0||nx>W||ny>H)spawn(p)}ctx.globalAlpha=1}
+function drawTraj(){const pts=path.map(([x,y])=>[x*W,y*H]);let bi=0,bs=0;for(let i=0;i<pts.length-1;i++){const d=Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]);if(d>bs){bs=d;bi=i}}
+const a=pts[bi],b=pts[bi+1],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,small=W<520;
+const lbl=wells.slice(0,4).map((w,i)=>`<text x="${w.x*W}" y="${w.y*H+(i%2?-1:1)*Math.min(W,H)*.2}" text-anchor="middle" font-size="13" fill="#cfc8e8">regime?</text>`).join('');
+tsvg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+tsvg.innerHTML=`<defs><filter id="gl"><feGaussianBlur stdDeviation="4"/></filter></defs>${small?'':lbl}
+<polyline class="tp" points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#efebf8" stroke-width="2" stroke-linejoin="round" pathLength="1" style="stroke-dasharray:1;animation:${reduce?'none':'draw 10s ease-in-out infinite'}"/>
+<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#fde725" stroke-width="10" opacity=".35" filter="url(#gl)" class="big"/>
+<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#fde725" stroke-width="3.5" class="big"/>
+${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i==0||i==pts.length-1?7:4.5}" fill="${i==0?'#5ec962':i==pts.length-1?'#efebf8':'#0d0a1c'}" stroke="#efebf8" stroke-width="2"/>`).join('')}
+<text x="${pts[0][0]-12}" y="${pts[0][1]-14}" text-anchor="end" font-size="14" fill="#efebf8">first encounter</text>
+<text x="${mx+16}" y="${my}" font-size="15" font-weight="600" fill="#fde725">large update s<tspan dy="4" font-size="11">t</tspan></text>`}
+const st=document.createElement('style');st.textContent='@keyframes draw{0%{stroke-dashoffset:1}65%,100%{stroke-dashoffset:0}}@keyframes pulse{0%,40%{opacity:0}55%,100%{opacity:1}}#traj .big{animation:pulse 10s infinite}@media(prefers-reduced-motion:reduce){#traj .big{animation:none}}';document.head.appendChild(st);
+const roF=new ResizeObserver(sizeField);roF.observe(field);
+let vis=true;const ioF=new IntersectionObserver(e=>{vis=e[0].isIntersecting});ioF.observe(field);
+if(!reduce){const loop=()=>{if(vis&&W)step(.045);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+
+/* ---------- reveal on view ---------- */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);if(e.target.id==='stats')countUp()}}),{threshold:.18});
+setTimeout(()=>document.querySelectorAll('.anim').forEach(el=>el.classList.add('in')),9000);
+function countUp(){if(reduce)return;document.querySelectorAll('[data-n]').forEach(b=>{const n=+b.dataset.n,t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/1300),e=1-Math.pow(1-k,3);b.textContent=fmt(Math.round(n*e));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
+
+/* ---------- suspects ---------- */
+const sus=[
+['Documentation volume','More codes, bigger step? Large updates actually carry fewer codes (4.37 vs 4.91) but higher code-set dissimilarity (0.632 vs 0.561).','v-out','Ruled out'],
+['Encounter-class change','A switch between ambulatory, inpatient or emergency care is equally common after large and small updates (0.306 vs 0.309, OR 0.99).','v-out','Ruled out'],
+['Time since the last visit','The log interval between encounters has no independent effect on step size (β = −0.001, 95% CI −0.012 to 0.009).','v-out','Ruled out'],
+['Patient identity','Each patient occupies their own region. Within-patient shuffles keep identity and remove order; temporal claims must beat them.','v-ctl','Controlled'],
+['Architecture prior','A randomly initialized encoder already clusters and compresses. Five untrained encoders show no step-to-content link (ρ = 0.023).','v-ctl','Controlled'],
+['Change in documented content','Code-set Jaccard distance is the strongest independent predictor of step size (β = 0.229) and holds in held-out patients.','v-yes','Supported']];
+document.getElementById('suspects').innerHTML=sus.map((s,i)=>`<li><h3>${s[0]}</h3><p>${s[1]}</p><span class="verdict ${s[2]}" style="--d:${.15+i*.18}s">${s[3]}</span></li>`).join('');
+
+/* ---------- control ladder ---------- */
+const lad=[
+['Code-set calibration','Spearman ρ, step size vs Jaccard',[0.278,0.023,null],'Learned','var(--y)'],
+['Persistence gap','Cohen d at lag 8, large vs small',[1.006,0.350,0.493],'Learned','var(--y)'],
+['Lyapunov-style divergence','λ, separation of nearby states',[0.100,0.071,0.000],'Learned','var(--y)'],
+['Cluster silhouette','Static geometry, k-means',[0.367,0.449,null],'Prior-sensitive','var(--l)']];
+const cols=['var(--y)','var(--t)','var(--l)'],names=['Trained','Untrained','Shuffle'];
+document.getElementById('ladder').innerHTML=lad.map((m,j)=>{const mx=Math.max(...m[2].filter(v=>v!=null))*1.12;return `<div class="rung"><h3>${m[0]}</h3><div class="unit">${m[1]}</div>${m[2].map((v,i)=>`<div class="row"><span class="lab">${names[i]}</span>${v==null?'<span class="small">not applicable</span><span></span>':`<div class="track"><div class="bar" style="--w:${Math.max(1.5,v/mx*100)}%;--d:${.1+j*.12+i*.15}s;background:${cols[i]}"></div></div><span class="num">${v.toFixed(3)}</span>`}</div>`).join('')}<div class="tag" style="color:${m[4]}">${m[3]}</div></div>`}).join('');
+
+/* ---------- selection demo ---------- */
+const nc=document.getElementById('noise'),nx=nc.getContext('2d');let NW=0,NH=0,seq=[],t0=0,ns=11;
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+function stats(){const N=20000,z=Array.from({length:N},()=>[gauss(),gauss()]);const d=[];for(let i=0;i<N-1;i++)d.push([z[i+1][0]-z[i][0],z[i+1][1]-z[i][1]]);const s=d.map(v=>Math.hypot(...v)),so=[...s].sort((a,b)=>a-b),q9=so[Math.floor(.9*so.length)],q5=so[Math.floor(.5*so.length)];let L=0,nl=0,S=0,nsm=0;for(let i=0;i<d.length-1;i++){const c=(d[i][0]*d[i+1][0]+d[i][1]*d[i+1][1])/(s[i]*s[i+1]);if(s[i]>=q9){L+=c;nl++}else if(s[i]<q5){S+=c;nsm++}}
+document.getElementById('cosL').textContent=(L/nl).toFixed(3).replace('-','−');document.getElementById('cosS').textContent=(S/nsm).toFixed(3).replace('-','−');
+seq=z.slice(0,46);const ds=[];for(let i=0;i<seq.length-1;i++)ds.push(Math.hypot(seq[i+1][0]-seq[i][0],seq[i+1][1]-seq[i][1]));seq.q=[...ds].sort((a,b)=>a-b)[Math.floor(.9*ds.length)];t0=performance.now()}
+function sizeN(){const r=devicePixelRatio||1;NW=nc.clientWidth;NH=nc.clientHeight;nc.width=NW*r;nc.height=NH*r;nx.setTransform(r,0,0,r,0,0)}
+function drawN(now){if(!NW)return;const k=reduce?seq.length:Math.min(seq.length,1+Math.floor((now-t0)/140));const sc=Math.min(NW,NH)/7,cx=NW/2,cy=NH/2,P2=seq.map(p=>[cx+p[0]*sc,cy+p[1]*sc]);
+nx.clearRect(0,0,NW,NH);nx.strokeStyle='rgba(239,235,248,.12)';nx.lineWidth=1;nx.beginPath();nx.arc(cx,cy,sc,0,7);nx.stroke();nx.beginPath();nx.arc(cx,cy,sc*2,0,7);nx.stroke();
+for(let i=0;i<k-1;i++){const a=P2[i],b=P2[i+1],big=Math.hypot(seq[i+1][0]-seq[i][0],seq[i+1][1]-seq[i][1])>=seq.q,prevBig=i>0&&Math.hypot(seq[i][0]-seq[i-1][0],seq[i][1]-seq[i-1][1])>=seq.q;
+nx.strokeStyle=big?'#fde725':prevBig?'#2bb3a6':'rgba(170,163,196,.35)';nx.lineWidth=big||prevBig?3:1.2;nx.beginPath();nx.moveTo(a[0],a[1]);nx.lineTo(b[0],b[1]);nx.stroke();
+if(big||prevBig){const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);nx.fillStyle=nx.strokeStyle;nx.beginPath();nx.moveTo(b[0],b[1]);nx.lineTo(b[0]-10*Math.cos(ang-.4),b[1]-10*Math.sin(ang-.4));nx.lineTo(b[0]-10*Math.cos(ang+.4),b[1]-10*Math.sin(ang+.4));nx.fill()}}
+for(let i=0;i<k;i++){nx.fillStyle='#efebf8';nx.beginPath();nx.arc(P2[i][0],P2[i][1],2.6,0,7);nx.fill()}
+nx.font='14px Sora, sans-serif';nx.fillStyle='#fde725';nx.fillText('large step',14,24);nx.fillStyle='#2bb3a6';nx.fillText('the step right after it',14,44)}
+const roN=new ResizeObserver(sizeN);roN.observe(nc);stats();
+const loopN=t=>{drawN(t);requestAnimationFrame(loopN)};requestAnimationFrame(loopN);
+document.getElementById('reroll').addEventListener('click',stats);
+
+/* cos dot plot */
+const cd=[['Within-patient shuffle',-0.574,-0.420,'var(--l)'],['Trained encoder',-0.367,-0.299,'var(--y)'],['Untrained encoders',-0.266,-0.238,'var(--t)']];
+const px=v=>((v+0.7)/0.6*100).toFixed(1);
+document.getElementById('cosdots').insertAdjacentHTML('beforeend',cd.map((r,i)=>`<div class="drow"><span>${r[0]}</span><div class="dtrack" style="color:${r[3]}"><span class="dot" style="--x:${px(r[1])}%;--d:${i*.15}s;background:${r[3]}" title="large ${r[1]}"></span><span class="dot s" style="--x:${px(r[2])}%;--d:${i*.15+.1}s" title="small ${r[2]}"></span></div></div>`).join('')+'<div class="axis"><span>−0.7</span><span>−0.55</span><span>−0.4</span><span>−0.25</span><span>−0.1</span></div>');
+
+/* dumbbells */
+const db=[['Target codes',4.368,4.905,2],['Target procedures',1.467,1.657,2],['Target diagnoses',1.901,2.248,2],['Documentation delta',0.031,0.118,3],['Code-set Jaccard distance',0.632,0.561,3],['P(class change)',0.306,0.309,3]];
+document.getElementById('dumbs').insertAdjacentHTML('beforeend',db.map((r,i)=>{const mx=Math.max(r[1],r[2])*1.2,xl=r[1]/mx*100,xs=r[2]/mx*100;return `<div class="dumb"><span>${r[0]}</span><div class="dtrack"><span class="dot s" style="--x:${xs}%;--x0:${xs}%;color:var(--t)"></span><span class="dot" style="--x:${xl}%;--x0:${xs}%;background:var(--y);--d:${.2+i*.1}s"></span></div><span class="num">${r[1].toFixed(r[3])} <span class="mute">vs ${r[2].toFixed(r[3])}</span></span></div>`}).join(''));
+
+/* codes */
+const cs=[['OPS 3-76','sentinel node probe',16.3,1.2],['Z12','neoplasm screening',15.7,1.3],['OPS 5-40','lymphatic tissue surgery',18.8,2.8],['OPS 5-90','skin reconstruction',19.2,4.2],['OPS 5-89','skin and subcutis surgery',26.1,6.6]];
+document.getElementById('codes').insertAdjacentHTML('beforeend',cs.map((c,i)=>`<div class="row"><span><b>${c[0]}</b><br><span class="mute" style="font-size:13px">${c[1]}</span></span><div><div class="track"><div class="bar" style="--w:${c[2]/30*100}%;background:var(--y);--d:${i*.12}s"></div></div><div class="track"><div class="bar" style="--w:${c[3]/30*100}%;background:var(--t);--d:${i*.12+.1}s"></div></div></div><span class="num">${c[2]}% <span class="mute">vs ${c[3]}%</span></span></div>`).join(''));
+
+/* component diffs */
+const cp=[['History reset: code-set calibration','Δρ',-0.012,-0.023,-0.001],['Ordered vs reset: persistence','Δd',0.266,0.176,0.399],['Ordered vs reset: direction contrast','Δcos',-0.305,-0.345,-0.260],['Graph minus bag-of-codes: calibration','Δρ',-0.110,-0.121,-0.100]];
+const X=v=>50+v/0.4*50;
+document.getElementById('comp').insertAdjacentHTML('beforeend',cp.map((c,i)=>{const l=Math.min(X(0),X(c[2])),w=Math.abs(X(c[2])-X(0));return `<div class="div"><span>${c[0]}</span><div class="dtrack"><span class="dbar" style="left:${l}%;width:${Math.max(.6,w)}%;background:${c[2]>0?'var(--y)':'var(--t)'};transform-origin:${c[2]>0?'left':'right'};--d:${i*.15}s"></span><span class="ci" style="left:${X(c[3])}%;width:${X(c[4])-X(c[3])}%"></span></div><span class="num">${c[1]} ${c[2].toFixed(3).replace('-','−')}</span></div>`}).join(''));
+
+/* persistence schematic */
+function pers(id,pts){const s=document.getElementById(id);const draw=()=>{const W=s.clientWidth,H=s.clientHeight;s.setAttribute('viewBox',`0 0 ${W} ${H}`);const P=pts.map(([x,y])=>[x*W,y*H]);
+s.innerHTML=`<polyline points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="rgba(239,235,248,.35)" stroke-width="1.5"/>${P.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i==0?7:3.5}" fill="${i==0?'#5ec962':'#efebf8'}"/>`).join('')}<line id="${id}l" x1="${P[0][0]}" y1="${P[0][1]}" x2="${P[0][0]}" y2="${P[0][1]}" stroke="#fde725" stroke-width="2" stroke-dasharray="5 5"/><circle id="${id}d" r="8" cx="${P[0][0]}" cy="${P[0][1]}" fill="#fde725"/><text x="${P[0][0]}" y="${P[0][1]+26}" text-anchor="middle" font-size="13" fill="#aaa3c4">before</text>`;s.P=P};
+const ro=new ResizeObserver(draw);ro.observe(s);s.P=null;return s}
+const sa=pers('pA',[[.12,.6],[.78,.5],[.84,.62],[.74,.7],[.86,.44],[.8,.56]]),sb=pers('pB',[[.12,.6],[.78,.5],[.3,.4],[.2,.32],[.36,.34],[.26,.44]]);
+const loopP=t=>{for(const s of [sa,sb]){if(!s.P)continue;const P=s.P,n=P.length-1,u=reduce?n:(t/900)%(n+1.5),i=Math.min(n-1,Math.floor(u)),f=Math.min(1,u-i),x=u>=n?P[n][0]:P[i][0]+(P[i+1][0]-P[i][0])*f,y=u>=n?P[n][1]:P[i][1]+(P[i+1][1]-P[i][1])*f;const d=s.querySelector('circle[id$=d]'),l=s.querySelector('line[id$=l]');if(d){d.setAttribute('cx',x);d.setAttribute('cy',y);l.setAttribute('x2',x);l.setAttribute('y2',y)}}requestAnimationFrame(loopP)};requestAnimationFrame(loopP);
+
+/* patient graph icon */
+const pg=document.getElementById('pg');let g='';for(let i=0;i<5;i++){const x=24+i*53;if(i<4)g+=`<line x1="${x}" y1="55" x2="${x+53}" y2="55" stroke="#fde725" stroke-width="2"/>`;[[-14,18],[14,18],[0,92]].slice(0,2+(i%2)).forEach(([dx,y],j)=>{g+=`<line x1="${x}" y1="55" x2="${x+dx}" y2="${y}" stroke="#5d5585" stroke-width="1.5"/>`+(j==2?`<rect x="${x+dx-6}" y="${y-6}" width="12" height="12" fill="#2bb3a6" transform="rotate(45 ${x+dx} ${y})"/>`:`<circle cx="${x+dx}" cy="${y}" r="6.5" fill="${j?'#2bb3a6':'#8f87b8'}"/>`)});g+=`<rect x="${x-9}" y="46" width="18" height="18" rx="3" fill="#fde725"/>`}pg.innerHTML=g;
+
+/* references */
+const R=["Khan B, et al. Drawbacks of artificial intelligence and their potential solutions in the healthcare sector. Biomed Mater Devices. 2023;1(2):731–8. doi:10.1007/s44174-023-00063-2","Landi I, et al. Deep representation learning of electronic health records to unlock patient stratification at scale. npj Digit Med. 2020;3:96. doi:10.1038/s41746-020-0301-z","Nikolentzos G, et al. Synthetic electronic health records generated with variational graph autoencoders. npj Digit Med. 2023;6:83. doi:10.1038/s41746-023-00822-x","Okamoto Y, et al. A deep state-space analysis framework for cancer patient latent state estimation and classification from EHR time-series data. PLoS One. 2026;21(1):e0341003. doi:10.1371/journal.pone.0341003","Alaa AM, van der Schaar M. Attentive state-space modeling of disease progression. NeurIPS. 2019;32.","Choi E, et al. GRAM: graph-based attention model for healthcare representation learning. KDD 2017:787–95.","Shang J, et al. Pre-training of graph augmented transformers for medication recommendation. IJCAI 2019:5953–9.","Choi E, et al. Learning the graphical structure of electronic health records with graph convolutional transformer. AAAI 2020:606–13.","Jiang P, et al. GraphCare: enhancing healthcare predictions with personalized knowledge graphs. ICLR 2024.","Jiang P, et al. Reasoning-enhanced healthcare predictions with knowledge graph community retrieval. ICLR 2025.","Chen J, et al. Predictive modeling with temporal graphical representation on electronic health records. IJCAI 2024:5763.","Lu C, Han T, Ning Y. Context-aware health event prediction via transition functions on dynamic disease graphs. AAAI 2022:4567–74.","Sussillo D, Barak O. Opening the black box: low-dimensional dynamics in high-dimensional recurrent neural networks. Neural Comput. 2013;25(3):626–49. doi:10.1162/NECO_a_00409","Perich MG, Narain D, Gallego JA. A neural manifold view of the brain. Nat Neurosci. 2025;28(8):1582–97. doi:10.1038/s41593-025-02031-z","Pimenta N, et al. Interoperability of clinical data through FHIR: a review. Procedia Comput Sci. 2023;220:856–61.","BfArM. OPS Version 2024: Operationen- und Prozedurenschlüssel. 2024.","Guest O, Love BC. What the success of brain imaging implies about the neural code. eLife. 2017;6:e21397. doi:10.7554/eLife.21397","Scott DW. Multivariate density estimation: theory, practice, and visualization. 2015.","Ghorbani M, et al. Variational embedding of protein folding simulations using Gaussian mixture variational autoencoders. J Chem Phys. 2021;155(19):194108. doi:10.1063/5.0069708","Rousseeuw PJ. Silhouettes: a graphical aid to the interpretation and validation of cluster analysis. J Comput Appl Math. 1987;20:53–65.","Rosenstein MT, Collins JJ, De Luca CJ. A practical method for calculating largest Lyapunov exponents from small data sets. Physica D. 1993;65(1-2):117–34."];
+document.getElementById('refs').innerHTML=R.map(r=>`<li>${r}</li>`).join('');
+
+/* copy + lightbox */
+document.getElementById('copy').addEventListener('click',async()=>{const o=document.getElementById('copied');try{await navigator.clipboard.writeText(document.getElementById('bib').textContent);o.textContent='Copied'}catch(e){o.textContent='Select the text to copy it'}});
+const lb=document.getElementById('lb'),lbi=document.getElementById('lbimg');
+document.querySelectorAll('.figimg img').forEach(im=>im.addEventListener('click',()=>{lbi.src=im.src;lbi.alt=im.alt;lb.classList.add('on')}));
+lb.addEventListener('click',()=>lb.classList.remove('on'));addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('on')});
+
+document.querySelectorAll('.anim').forEach(el=>io.observe(el));
+}
+</script>
+</body>
+</html>

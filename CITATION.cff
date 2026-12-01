@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper."
+title: "Latent Trajectory Dynamics in FHIR-based Patient Graph Embeddings"
+authors:
+  - {family-names: Bahn, given-names: Mikel}
+  - {family-names: Eryilmaz, given-names: Bahadir}
+  - {family-names: Chu, given-names: Bohao}
+  - {family-names: Elfert, given-names: Kilian}
+  - {family-names: Borys, given-names: Katarzyna}
+  - {family-names: Friedrich, given-names: Christoph M}
+  - {family-names: Nensa, given-names: Felix}
+doi: 10.2196/108742
+url: "https://github.com/mibah/latent_trajectory_dynamics_in_fhir"
